@@ -1,0 +1,63 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>فروشگاه هرات</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#14535c">
+<style>
+:root{--bg:#f6f8f7;--card:#fff;--ink:#14282b;--main:#14535c;--gold:#f0b429}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c1e;--card:#18292c;--ink:#e8f0ee}}
+body{margin:0 0 70px;font-family:Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--main);color:#fff;padding:16px;font-size:20px;border-bottom:5px solid var(--gold)}
+main{padding:10px;max-width:520px;margin:auto}
+.c{background:var(--card);border-radius:10px;padding:10px;margin-bottom:8px}
+.r{display:flex;gap:6px;align-items:center}.r>span{flex:1}
+button,input,select{font:inherit;border-radius:8px;padding:8px 12px;border:1px solid #8886;background:var(--card);color:var(--ink)}
+button{background:var(--main);color:#fff;border:0}
+input,select{width:100%;box-sizing:border-box;margin-bottom:6px}
+nav{position:fixed;bottom:0;width:100%;display:flex;background:var(--card)}
+nav button{flex:1;border-radius:0;height:56px}
+s{opacity:.6}
+</style></head><body><header>فروشگاه هرات</header><main id="m"></main>
+<nav><button onclick="go('shop')">کالاها</button><button onclick="go('cart')" id="cb">سبد</button><button onclick="go('mine')">سفارش‌ها</button><button onclick="go('admin')">مدیر</button></nav>
+<script>
+const $=i=>document.getElementById(i), v=i=>$(i).value.trim();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+// قیمت‌ها حدسی و به افغانی‌اند
+const def={phone:"93700000000",min:500,
+items:[["برنج ۵ کیلو","غله",600,520,0,30],["آرد ۱۰ کیلو","غله",420,370,0,20],["ماکارونی ۵۰۰ گرم","غله",50,38,0,100],
+["روغن ۵ لیتر","روغن و رب",700,630,5,25],["رب ۸۰۰ گرم","روغن و رب",120,95,0,40],["نخود ۱ کیلو","حبوبات",130,105,0,50],
+["لوبیا ۱ کیلو","حبوبات",150,120,0,50],["کشمش ۱ کیلو","خشکبار",300,230,10,20],["بادام ۱ کیلو","خشکبار",700,580,0,15],["چای ۵۰۰ گرم","نوشیدنی",260,210,0,30],["بوره ۵ کیلو","نوشیدنی",320,280,0,30]].map((x,i)=>({id:i,n:x[0],cat:x[1],p:x[2],cost:x[3],off:x[4],st:x[5]})),
+codes:{HERAT10:10,NAW5:5},zones:{"مرکز شهر":50,"جبرئیل":80,"انجیل":100},orders:[]};
+let db=def;try{db=JSON.parse(localStorage.db)||def}catch(e){}
+const save=()=>{try{localStorage.db=JSON.stringify(db)}catch(e){}};
+let cart={},page='shop',cat='همه',q='',code='',zone=Object.keys(db.zones)[0],admin=false;
+const price=x=>Math.round(x.p*(1-x.off/100));
+const lines=()=>Object.entries(cart).map(([i,n])=>({x:db.items.find(a=>a.id==i),n})).filter(l=>l.x);
+const calc=()=>{const sub=lines().reduce((s,l)=>s+price(l.x)*l.n,0),dis=Math.round(sub*(db.codes[code]||0)/100),del=sub?db.zones[zone]:0;return{sub,dis,del,total:sub-dis+del}};
+const ST=["جدید","تأیید شد","ارسال شد","تحویل شد","لغو شد"];
+function go(p){page=p;draw()}
+function add(i,d){const x=db.items.find(a=>a.id==i);cart[i]=Math.max(0,Math.min(x.st,(cart[i]||0)+d));if(!cart[i])delete cart[i];draw()}
+function list(){$('l').innerHTML=db.items.filter(x=>(cat=='همه'||x.cat==cat)&&x.n.includes(q)).map(x=>`<div class="c r"><span>${esc(x.n)}<br>${x.off?`<s>${x.p}</s> `:''}${price(x)} افغانی${x.st?'':' (تمام شد)'}</span><button onclick="add(${x.id},1)">+</button><b>${cart[x.id]||0}</b><button onclick="add(${x.id},-1)">−</button></div>`).join('')||'کالایی پیدا نشد.'}
+const views={
+shop(){$('m').innerHTML=`<input placeholder="جستجوی کالا" value="${esc(q)}" oninput="q=this.value;list()"><select onchange="cat=this.value;list()">${['همه',...new Set(db.items.map(x=>x.cat))].map(c=>`<option ${c==cat?'selected':''}>${esc(c)}</option>`).join('')}</select><div id="l"></div>`;list()},
+cart(){const t=calc();$('m').innerHTML=lines().map(l=>`<div class="c r"><span>${esc(l.x.n)} × ${l.n}</span>${price(l.x)*l.n}<button onclick="add(${l.x.id},-1)">−</button></div>`).join('')+
+`<select onchange="zone=this.value;draw()">${Object.keys(db.zones).map(z=>`<option ${z==zone?'selected':''}>${esc(z)}</option>`).join('')}</select><input placeholder="کد تخفیف" value="${esc(code)}" onchange="code=this.value.trim().toUpperCase();draw()">
+<div class="c">کالا: ${t.sub}<br>تخفیف: ${t.dis}<br>پیک: ${t.del}<br><b>قابل پرداخت: ${t.total} افغانی</b></div><input id="nm" placeholder="نام"><input id="tel" type="tel" placeholder="شماره تماس"><input id="adr" placeholder="آدرس"><button onclick="order()">ثبت سفارش</button>`},
+mine(){$('m').innerHTML=db.orders.map(o=>`<div class="c">#${o.id} | ${ST[o.s]}<br>${esc(o.text)}<br>${o.total} افغانی</div>`).join('')||'هنوز سفارشی ندارید.'},
+admin(){if(!admin){$('m').innerHTML='<input id="pin" type="password" placeholder="رمز (۱۲۳۴)"><button onclick="if(v(\'pin\')==\'1234\'){admin=true;draw()}">ورود</button>';return}
+const done=db.orders.filter(o=>o.s==3);
+$('m').innerHTML=`<div class="c">سفارش‌ها: ${db.orders.length}<br>فروش تحویل‌شده: ${done.reduce((s,o)=>s+o.total,0)}<br>سود کالا: ${done.reduce((s,o)=>s+o.profit,0)}</div>
+<h3>سفارش‌ها</h3>${db.orders.map((o,i)=>`<div class="c">#${o.id} ${esc(o.who)}<br>${esc(o.text)}<select onchange="status(${i},+this.value)">${ST.map((s,k)=>`<option value="${k}" ${k==o.s?'selected':''}>${s}</option>`).join('')}</select></div>`).join('')}
+<h3>کالاها</h3>${db.items.map((x,i)=>`<div class="c">${esc(x.n)}${['p:قیمت','cost:قیمت خرید','off:تخفیف٪','st:موجودی'].map(f=>{const[k,t]=f.split(':');return`<div class="r"><span>${t}</span><input type="number" value="${x[k]}" onchange="db.items[${i}].${k}=Math.max(0,+this.value);save()"></div>`}).join('')}</div>`).join('')}
+<h3>کالای جدید</h3><input id="an" placeholder="نام"><input id="ac" placeholder="دسته"><input id="ap" type="number" placeholder="قیمت"><input id="ak" type="number" placeholder="قیمت خرید"><button onclick="addItem()">افزودن کالا</button>
+<h3>کد تخفیف</h3><div class="c">${Object.entries(db.codes).map(([k,p])=>esc(k)+': '+p+'٪').join('<br>')}</div><input id="cn" placeholder="کد"><input id="cp" type="number" placeholder="درصد"><button onclick="addCode()">افزودن کد</button>`}};
+function status(i,s){const o=db.orders[i],was=o.s==4,now=s==4;if(was!=now)o.cart.forEach(([id,n])=>{const x=db.items.find(a=>a.id==id);x.st=Math.max(0,x.st+(now?n:-n))});o.s=s;save();draw()}
+function addItem(){if(!v('an')||!(+v('ap')>0))return;db.items.push({id:Date.now(),n:v('an'),cat:v('ac')||'دیگر',p:+v('ap'),cost:+v('ak'),off:0,st:10});save();draw()}
+function addCode(){const p=+v('cp');if(v('cn')&&p>0&&p<=90){db.codes[v('cn').toUpperCase()]=p;save();draw()}}
+function order(){const t=calc(),n=v('nm'),tel=v('tel'),a=v('adr');
+if(t.sub<db.min)return alert('حداقل خرید '+db.min+' افغانی است.');if(!n||!tel||!a)return alert('نام، شماره و آدرس را بنویسید.');
+const text=lines().map(l=>l.x.n+' × '+l.n).join('، '),id=db.orders.length+1,who=n+' | '+tel+' | '+zone+'، '+a;
+db.orders.unshift({id,s:0,text,who,total:t.total,profit:lines().reduce((s,l)=>s+(price(l.x)-l.x.cost)*l.n,0)-t.dis,cart:Object.entries(cart)});
+lines().forEach(l=>l.x.st-=l.n);save();cart={};
+location.href='https://wa.me/'+db.phone+'?text='+encodeURIComponent(`سفارش #${id}\n${text}\nقابل پرداخت: ${t.total}\n${who}`);go('mine')}
+function draw(){$('cb').textContent='سبد ('+Object.values(cart).reduce((a,b)=>a+b,0)+')';views[page]()}
+draw();
+</script></body></html>
